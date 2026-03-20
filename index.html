@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Sales Agent Demo — Pavel Tyo</title>
+<meta name="description" content="Interactive demo: AI sales agent that qualifies leads, checks inventory, and generates proposals.">
+<style>
+:root{--bg:#08080d;--card:#121219;--bd:#1a1a28;--accent:#6366f1;--accent-l:#818cf8;--t1:#eaeaf0;--t2:#9090a8;--t3:#7a7a98;--grn:#34d399}
+[data-theme="light"]{--bg:#f7f7fb;--card:#fff;--bd:#dcdce8;--accent:#4f46e5;--accent-l:#6366f1;--t1:#111118;--t2:#555570;--t3:#5e5e78;--grn:#059669}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--t1);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:24px}
+.header{text-align:center;padding:40px 0 24px;max-width:600px}
+.header h1{font-size:28px;font-weight:800;letter-spacing:-1px;margin-bottom:8px}
+.header p{color:var(--t2);font-size:14px;line-height:1.6}
+.header .badge{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--bd);border-radius:100px;padding:4px 14px;font-size:12px;color:var(--t2);margin-bottom:16px}
+.header .dot{width:6px;height:6px;border-radius:50%;background:var(--grn);animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.chat-container{width:100%;max-width:480px;background:var(--card);border:1px solid var(--bd);border-radius:20px;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,.15);margin-bottom:24px}
+.chat-header{background:linear-gradient(135deg,#075e54,#128c7e);padding:14px 18px;display:flex;align-items:center;gap:12px}
+.chat-header-ava{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:16px;color:#fff}
+.chat-header-info h3{color:#fff;font-size:14px;font-weight:600}
+.chat-header-info p{color:rgba(255,255,255,.7);font-size:11px}
+.chat-messages{padding:16px;min-height:360px;max-height:500px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
+.msg{max-width:85%;padding:10px 14px;border-radius:12px;font-size:13px;line-height:1.5;animation:msgIn .3s ease-out}
+@keyframes msgIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.msg-user{background:var(--accent);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.msg-bot{background:var(--card);border:1px solid var(--bd);align-self:flex-start;border-bottom-left-radius:4px}
+.msg-system{background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.2);align-self:flex-start;border-bottom-left-radius:4px;color:var(--t1)}
+.msg .time{font-size:10px;opacity:.6;text-align:right;margin-top:4px}
+.typing{align-self:flex-start;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px 18px;display:flex;gap:4px}
+.typing span{width:6px;height:6px;border-radius:50%;background:var(--t3);animation:typeDot 1.4s ease-in-out infinite}
+.typing span:nth-child(2){animation-delay:.2s}
+.typing span:nth-child(3){animation-delay:.4s}
+@keyframes typeDot{0%,60%,100%{opacity:.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-4px)}}
+.chat-input{display:flex;gap:8px;padding:12px;border-top:1px solid var(--bd);background:var(--card)}
+.chat-input input{flex:1;padding:10px 14px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--t1);font-size:14px;outline:none;font-family:inherit}
+.chat-input input:focus{border-color:var(--accent-l)}
+.chat-input input::placeholder{color:var(--t3)}
+.chat-input button{padding:10px 18px;border-radius:10px;border:none;background:var(--accent);color:#fff;font-size:14px;font-weight:600;cursor:pointer;transition:background .2s}
+.chat-input button:hover{background:var(--accent-l)}
+.chat-input button:disabled{opacity:.5;cursor:not-allowed}
+.suggestions{display:flex;gap:6px;padding:0 12px 12px;flex-wrap:wrap}
+.suggestion{padding:6px 14px;border-radius:100px;border:1px solid var(--bd);background:transparent;color:var(--t2);font-size:12px;cursor:pointer;transition:all .2s;font-family:inherit}
+.suggestion:hover{border-color:var(--accent-l);color:var(--t1);background:rgba(99,102,241,.06)}
+.proposal{background:linear-gradient(135deg,rgba(99,102,241,.08),rgba(52,211,153,.08));border:1px solid rgba(52,211,153,.2);border-radius:12px;padding:14px;margin-top:4px}
+.proposal h4{font-size:13px;font-weight:700;color:var(--grn);margin-bottom:6px}
+.proposal table{width:100%;border-collapse:collapse;font-size:12px}
+.proposal td{padding:3px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+.proposal td:last-child{text-align:right;font-weight:600}
+.proposal .total{font-size:14px;font-weight:700;color:var(--grn);margin-top:8px;text-align:right}
+.controls{display:flex;gap:8px;margin-bottom:24px}
+.ctrl-btn{padding:6px 14px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--t2);font-size:12px;cursor:pointer;transition:all .2s;font-family:inherit}
+.ctrl-btn:hover{border-color:var(--accent-l);color:var(--t1)}
+.footer{text-align:center;padding:16px;font-size:12px;color:var(--t3)}
+.footer a{color:var(--accent-l);text-decoration:none}
+.footer a:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+
+<div class="header">
+<div class="badge"><span class="dot"></span> Live Demo</div>
+<h1>AI Sales Agent</h1>
+<p>Type a food order in Russian or English. The AI agent will parse your request, check inventory, and generate a commercial proposal.</p>
+</div>
+
+<div class="controls">
+<button class="ctrl-btn" onclick="toggleTheme()">Theme</button>
+<button class="ctrl-btn" onclick="resetChat()">Reset</button>
+</div>
+
+<div class="chat-container">
+<div class="chat-header">
+<div class="chat-header-ava">🤖</div>
+<div class="chat-header-info">
+<h3>AI Manager</h3>
+<p>online</p>
+</div>
+</div>
+<div class="chat-messages" id="messages"></div>
+<div class="suggestions" id="suggestions">
+<button class="suggestion" onclick="sendSuggestion(this)">50 кг курицы и 30 кг говядины</button>
+<button class="suggestion" onclick="sendSuggestion(this)">Need 20kg salmon</button>
+<button class="suggestion" onclick="sendSuggestion(this)">Цены на свинину?</button>
+</div>
+<div class="chat-input">
+<input type="text" id="chatInput" placeholder="Type your order..." autocomplete="off" aria-label="Order message">
+<button id="sendBtn" onclick="sendMessage()">Send</button>
+</div>
+</div>
+
+<div class="footer">
+Built by <a href="https://ajkslegion123.github.io/Resume/" target="_blank" rel="noopener noreferrer">Pavel Tyo</a> |
+<a href="https://t.me/xCYRAXx1" target="_blank" rel="noopener noreferrer">Telegram</a> |
+<a href="https://github.com/AJKSLEGION123" target="_blank" rel="noopener noreferrer">GitHub</a>
+</div>
+
+<script>
+const D=document,messagesEl=D.getElementById('messages'),inputEl=D.getElementById('chatInput'),
+      sendBtn=D.getElementById('sendBtn'),suggestionsEl=D.getElementById('suggestions');
+
+const inventory={
+    'курица':{name:'Курица охл.',price:1200,unit:'кг',stock:120},
+    'chicken':{name:'Chicken',price:1200,unit:'kg',stock:120},
+    'говядина':{name:'Говядина 1 кат.',price:3500,unit:'кг',stock:45},
+    'beef':{name:'Beef',price:3500,unit:'kg',stock:45},
+    'свинина':{name:'Свинина',price:2800,unit:'кг',stock:80},
+    'pork':{name:'Pork',price:2800,unit:'kg',stock:80},
+    'лосось':{name:'Лосось атл.',price:4200,unit:'кг',stock:30},
+    'salmon':{name:'Salmon',price:4200,unit:'kg',stock:30},
+    'баранина':{name:'Баранина',price:4000,unit:'кг',stock:25},
+    'lamb':{name:'Lamb',price:4000,unit:'kg',stock:25},
+    'индейка':{name:'Индейка',price:1800,unit:'кг',stock:60},
+    'turkey':{name:'Turkey',price:1800,unit:'kg',stock:60}
+};
+
+function parseOrder(text){
+    const items=[];const lower=text.toLowerCase();
+    for(const[key,data]of Object.entries(inventory)){
+        if(lower.includes(key)){
+            const m=lower.match(new RegExp('(\\d+)\\s*(?:кг|kg)?\\s*'+key))||lower.match(new RegExp(key+'\\s*(\\d+)'));
+            items.push({key,qty:m?parseInt(m[1]):10,...data});
+        }
+    }
+    return items;
+}
+
+function getTime(){return new Date().toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'})}
+
+function addMsg(text,type){
+    const div=D.createElement('div');div.className='msg msg-'+type;
+    text.split('\n').forEach((line,i)=>{if(i>0)div.appendChild(D.createElement('br'));div.appendChild(D.createTextNode(line))});
+    const t=D.createElement('div');t.className='time';t.textContent=getTime();div.appendChild(t);
+    messagesEl.appendChild(div);messagesEl.scrollTop=messagesEl.scrollHeight;
+}
+
+function addProposal(items){
+    const div=D.createElement('div');div.className='msg msg-system';
+    const box=D.createElement('div');box.className='proposal';
+    const h=D.createElement('h4');h.textContent='Commercial Proposal';box.appendChild(h);
+    const tbl=D.createElement('table');let total=0;
+    items.forEach(item=>{
+        const avail=Math.min(item.qty,item.stock),sum=avail*item.price;total+=sum;
+        const tr=D.createElement('tr');
+        const td1=D.createElement('td');td1.textContent=(item.qty<=item.stock?'\u2713':'\u26A0')+' '+item.name;
+        const td2=D.createElement('td');td2.textContent=avail+' '+item.unit+' \u00D7 '+item.price.toLocaleString()+' \u20B8';
+        const td3=D.createElement('td');td3.textContent=sum.toLocaleString()+' \u20B8';
+        tr.append(td1,td2,td3);tbl.appendChild(tr);
+    });
+    box.appendChild(tbl);
+    const tot=D.createElement('div');tot.className='total';tot.textContent='Total: '+total.toLocaleString()+' \u20B8';box.appendChild(tot);
+    div.appendChild(box);
+    const t=D.createElement('div');t.className='time';t.textContent=getTime();div.appendChild(t);
+    messagesEl.appendChild(div);messagesEl.scrollTop=messagesEl.scrollHeight;
+}
+
+function showTyping(){const d=D.createElement('div');d.className='typing';d.id='typ';for(let i=0;i<3;i++)d.appendChild(D.createElement('span'));messagesEl.appendChild(d);messagesEl.scrollTop=messagesEl.scrollHeight}
+function hideTyping(){const t=D.getElementById('typ');if(t)t.remove()}
+
+function addStock(items){
+    const div=D.createElement('div');div.className='msg msg-system';
+    items.forEach((item,i)=>{
+        if(i>0)div.appendChild(D.createElement('br'));
+        div.appendChild(D.createTextNode((item.qty<=item.stock?'\u2713':'\u26A0')+' '+item.name+': '+item.stock+' '+item.unit+' in stock'));
+    });
+    const t=D.createElement('div');t.className='time';t.textContent=getTime();div.appendChild(t);
+    messagesEl.appendChild(div);messagesEl.scrollTop=messagesEl.scrollHeight;
+}
+
+async function processMessage(text){
+    sendBtn.disabled=true;inputEl.disabled=true;suggestionsEl.style.display='none';
+    showTyping();await new Promise(r=>setTimeout(r,800));hideTyping();
+    const items=parseOrder(text);
+    if(!items.length){addMsg('I couldn\'t identify specific products. Please specify product and quantity.\n\nExample: "50 kg chicken and 30 kg beef"','bot');sendBtn.disabled=false;inputEl.disabled=false;return}
+    addMsg('Checking inventory in 1C...','bot');
+    showTyping();await new Promise(r=>setTimeout(r,1200));hideTyping();
+    addStock(items);
+    showTyping();await new Promise(r=>setTimeout(r,1000));hideTyping();
+    addMsg('Here is your commercial proposal:','bot');
+    addProposal(items);
+    addMsg('Invoice created automatically in 1C.\nShall I send the proposal to your email?','bot');
+    sendBtn.disabled=false;inputEl.disabled=false;
+}
+
+function sendMessage(){const text=inputEl.value.trim();if(!text)return;addMsg(text,'user');inputEl.value='';processMessage(text)}
+function sendSuggestion(btn){addMsg(btn.textContent,'user');processMessage(btn.textContent)}
+inputEl.addEventListener('keydown',e=>{if(e.key==='Enter'&&!sendBtn.disabled)sendMessage()});
+function toggleTheme(){const h=D.documentElement;h.setAttribute('data-theme',h.getAttribute('data-theme')==='dark'?'light':'dark')}
+function resetChat(){while(messagesEl.firstChild)messagesEl.removeChild(messagesEl.firstChild);suggestionsEl.style.display='flex';addMsg('Hello! I\'m an AI sales manager.\nTell me what you need and I\'ll check availability and prepare a proposal.','bot')}
+resetChat();
+</script>
+</body>
+</html>
